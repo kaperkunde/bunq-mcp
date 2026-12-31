@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
@@ -59,5 +60,28 @@ describe("the PCP service definition", () => {
       /^image: ghcr\.io\/kaperkunde\/bunq-mcp@sha256:[0-9a-f]{64}$/m,
     )
     expect(yaml).toMatch(/^source: ghcr\.io\/kaperkunde\/bunq-mcp:latest$/m)
+    // A digest of zeros is a placeholder: nothing can be pulled by it.
+    expect(yaml).not.toMatch(/@sha256:0{64}$/m)
+  })
+
+  it("is published with the released image pinned, and only by digest", () => {
+    const make = (image: string) =>
+      spawnSync(join(ROOT, "scripts", "pcp-definition.sh"), [image], {
+        encoding: "utf8",
+      })
+    const image = `ghcr.io/kaperkunde/bunq-mcp@sha256:${"a1".repeat(32)}`
+    const made = make(image)
+    expect(made.status, made.stderr).toBe(0)
+    expect(made.stdout).toBe(
+      yaml.replace(/^#.*\n/gm, "").replace(/^image: .*$/m, `image: ${image}`),
+    )
+    for (const bad of [
+      "",
+      "ghcr.io/kaperkunde/bunq-mcp:latest",
+      image.slice(0, -1),
+      `${image}\nsource: other`,
+    ]) {
+      expect(make(bad).status, bad).not.toBe(0)
+    }
   })
 })
