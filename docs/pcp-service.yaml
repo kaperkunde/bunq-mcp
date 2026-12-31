@@ -3,7 +3,7 @@ version: 1
 name: bunq
 description: "bunq, in Kaperkunde's own client: reads your accounts and balances, payments (by date, amount and counterparty), payment requests, scheduled payments, cards (last four digits only) and minimal user info, and prepares draft payments in EUR to an IBAN, which only you can accept in the bunq app. As an MCP server with 9 tools: 8 read, create_draft_payment writes and moves no money. It refuses every other change at bunq, and connects to api.bunq.com only."
 # The image of v0.1.0. Each later release publishes a copy of this file with its
-# own image pinned (scripts/publish-pcp-definition.sh).
+# own image pinned (kk-service-release, in .github/workflows/image.yml).
 image: ghcr.io/kaperkunde/bunq-mcp@sha256:07a579adb252b226eaab96fe1081554f054b75fab3da1564c2b31795ffa76a22
 source: ghcr.io/kaperkunde/bunq-mcp:latest
 ports:

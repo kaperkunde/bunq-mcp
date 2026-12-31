@@ -257,7 +257,11 @@ linux/amd64 and linux/arm64, pushed to `ghcr.io/kaperkunde/bunq-mcp` (`main`
 and `sha-<commit>` on every push to main; `<version>`, `latest` and the PCP
 definition, `pcp-service-<version>` and `pcp-service`, on a `v*` tag), signed
 with cosign keyless; the server's image also has GitHub's build provenance
-attested beside it. Refer to it by the digest the run prints. Check it:
+attested beside it. The definition is published with `kk-service-release` from
+[`@kaperkunde/config`](https://github.com/kaperkunde/common-public/tree/main/packages/config):
+`latest` moves only once the definition reads back as made and the image it
+pins starts (`scripts/check-release.sh`), and `pcp-service` once the definition
+is signed. Refer to the image by the digest the run prints. Check it:
 
 ```sh
 cosign verify ghcr.io/kaperkunde/bunq-mcp@sha256:<digest> \
