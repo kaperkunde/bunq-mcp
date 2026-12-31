@@ -17,8 +17,10 @@
 #     --certificate-oidc-issuer https://token.actions.githubusercontent.com
 #   gh attestation verify oci://ghcr.io/kaperkunde/bunq-mcp@sha256:<digest> --repo kaperkunde/bunq-mcp
 #
-# The digest is printed in the run's summary: that is what a PCP service
-# definition pins. Every action is pinned by commit.
+# The digest is printed in the run's summary. A version tag also publishes
+# the PCP service definition that pins it, as `pcp-service-1.2.3` and
+# `pcp-service`, signed the same way (scripts/publish-pcp-definition.sh).
+# Every action is pinned by commit.
 
 name: image
 
@@ -143,4 +145,19 @@ jobs:
             echo "### Image"
             echo
             echo "\`$IMAGE@$DIGEST\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the PCP service definition that pins this image
+        if: github.ref_type == 'tag'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version="${REF_NAME#v}"
+          scripts/publish-pcp-definition.sh "$IMAGE" "$DIGEST" "$version"
+          definition="$(docker buildx imagetools inspect "$IMAGE:pcp-service-$version" --format '{{.Manifest.Digest}}')"
+          cosign sign --yes --recursive "$IMAGE@$definition"
+          docker buildx imagetools create -t "$IMAGE:pcp-service" "$IMAGE@$definition"
+          {
+            echo
+            echo "PCP service definition: \`docker run --rm $IMAGE:pcp-service-$version\`"
           } >> "$GITHUB_STEP_SUMMARY"

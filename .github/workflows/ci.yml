@@ -80,3 +80,7 @@ jobs:
           test "$(docker exec bunq-mcp id -u)" = 10001
           docker logs bunq-mcp
           docker rm -f bunq-mcp
+      - name: The image docs/pcp-service.yaml pins can be pulled
+        run: |
+          docker buildx imagetools inspect \
+            "$(awk '$1 == "image:" { print $2 }' docs/pcp-service.yaml)"

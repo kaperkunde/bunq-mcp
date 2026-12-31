@@ -172,13 +172,22 @@ PCP runs it as a service on one of your SSH servers, with the Docker or
 Podman there, and adds it as an MCP server. The definition, in the
 [pcp-gg-common](https://github.com/kaperkunde/pcp-gg-common) format
 (`pcp_format` 4, since PCP sends `MCP_AUTH_TOKEN` as a header), is
-[docs/pcp-service.yaml](docs/pcp-service.yaml):
+[docs/pcp-service.yaml](docs/pcp-service.yaml), which pins the image of
+v0.1.0. Install from that file until there is a later release. Each of those
+publishes its own copy, with the image of that release pinned, printed on any
+machine with Docker or Podman by
+
+```sh
+docker run --rm ghcr.io/kaperkunde/bunq-mcp:pcp-service
+```
+
+(`pcp-service-<version>` for a given release.) In short:
 
 ```yaml
 pcp_format: 4
 version: 1
 name: bunq
-image: ghcr.io/kaperkunde/bunq-mcp@sha256:<digest from the image workflow>
+image: ghcr.io/kaperkunde/bunq-mcp@sha256:<digest of the release>
 source: ghcr.io/kaperkunde/bunq-mcp:latest
 ports:
   - container: 8080
@@ -245,8 +254,9 @@ refuses to start. Your MCP client sends it as `Authorization: Bearer …`.
 
 Built on GitHub's own runners by `.github/workflows/image.yml` for
 linux/amd64 and linux/arm64, pushed to `ghcr.io/kaperkunde/bunq-mcp` (`main`
-and `sha-<commit>` on every push to main; `<version>` and `latest` on a
-`v*` tag), signed with cosign keyless and with GitHub's build provenance
+and `sha-<commit>` on every push to main; `<version>`, `latest` and the PCP
+definition, `pcp-service-<version>` and `pcp-service`, on a `v*` tag), signed
+with cosign keyless; the server's image also has GitHub's build provenance
 attested beside it. Refer to it by the digest the run prints. Check it:
 
 ```sh
