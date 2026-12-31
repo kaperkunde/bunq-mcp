@@ -19,7 +19,9 @@
 #
 # The digest is printed in the run's summary. A version tag also publishes
 # the PCP service definition that pins it, as `pcp-service-1.2.3` and
-# `pcp-service`, signed the same way (scripts/publish-pcp-definition.sh).
+# `pcp-service`, signed the same way. kk-service-release (@kaperkunde/config)
+# makes it, and moves `latest` only once that definition is checked. It also
+# leaves the definition's tag by commit, `pcp-service-1.2.3-sha-<commit>`.
 # Every action is pinned by commit.
 
 name: image
@@ -80,7 +82,6 @@ jobs:
                 *) echo "::error::Not a version tag: $REF_NAME"; exit 1 ;;
               esac
               echo "$IMAGE:${REF_NAME#v}"
-              echo "$IMAGE:latest"
             else
               echo "$IMAGE:main"
             fi
@@ -146,18 +147,27 @@ jobs:
             echo
             echo "\`$IMAGE@$DIGEST\`"
           } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: github.ref_type == 'tag'
+        with:
+          node-version-file: .nvmrc
+      # Moves `latest` too, once the definition is read back and the image it
+      # pins starts. `pcp-service` moves below, when the definition is signed.
       - name: Publish the PCP service definition that pins this image
+        id: definition
         if: github.ref_type == 'tag'
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          version="${REF_NAME#v}"
-          scripts/publish-pcp-definition.sh "$IMAGE" "$DIGEST" "$version"
-          definition="$(docker buildx imagetools inspect "$IMAGE:pcp-service-$version" --format '{{.Manifest.Digest}}')"
-          cosign sign --yes --recursive "$IMAGE@$definition"
-          docker buildx imagetools create -t "$IMAGE:pcp-service" "$IMAGE@$definition"
-          {
-            echo
-            echo "PCP service definition: \`docker run --rm $IMAGE:pcp-service-$version\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+          npx --yes --package @kaperkunde/config@1.2.0 \
+            kk-service-release --image "$IMAGE@$DIGEST" \
+            --definition-tag "pcp-service-${REF_NAME#v}" \
+            --check scripts/check-release.sh
+      - name: Sign the definition, then have pcp-service name it
+        if: github.ref_type == 'tag'
+        env:
+          DEFINITION: ${{ steps.definition.outputs.definition }}
+        run: |
+          cosign sign --yes --recursive "$DEFINITION"
+          docker buildx imagetools create -t "$IMAGE:pcp-service" "$DEFINITION"
